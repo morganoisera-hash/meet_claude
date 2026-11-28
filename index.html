@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Meet Claude</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+  <style>
+/* Layout: asymmetric two-column hero (headline left, switchable chat card right),
+   then a three-column abilities grid, a "how I work" row, and ruled principle lines. */
+:root {
+  --bg: #EEF2F5;
+  --surface: #FFFFFF;
+  --fg: #10161D;
+  --muted: #566170;
+  --line: #D3DAE2;
+  --accent: #0A6F61;
+  --accent-fg: #FFFFFF;
+  --accent-soft: #D8EEEA;
+  --font-display: 'Bricolage Grotesque', 'Inter', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0C141C;
+    --surface: #131E29;
+    --fg: #E7EDF2;
+    --muted: #93A1B0;
+    --line: #25323F;
+    --accent: #5ED0BC;
+    --accent-fg: #06211C;
+    --accent-soft: #12302C;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0C141C;
+  --surface: #131E29;
+  --fg: #E7EDF2;
+  --muted: #93A1B0;
+  --line: #25323F;
+  --accent: #5ED0BC;
+  --accent-fg: #06211C;
+  --accent-soft: #12302C;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 400 16px/1.6 var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+
+.wrap {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding-block: 20px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+/* top bar */
+.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 20px; }
+.brand { display: inline-flex; align-items: center; gap: 10px; font: 700 1.15rem var(--font-display); letter-spacing: -0.01em; text-decoration: none; }
+.brand i { width: 14px; height: 14px; border-radius: 50%; background: var(--accent); display: block; }
+.top nav { display: flex; gap: 20px; font-size: 0.9rem; color: var(--muted); }
+.top nav a { text-decoration: none; }
+.top nav a:hover { color: var(--fg); }
+
+/* hero */
+.hero { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 48px; align-items: center; padding-block: 40px 56px; }
+.eyebrow { font: 500 0.75rem var(--font-mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent); margin: 0 0 18px; }
+h1 { font: 700 clamp(2.7rem, 7vw, 4.9rem)/1.0 var(--font-display); letter-spacing: -0.03em; margin: 0 0 22px; text-wrap: balance; }
+.lede { font-size: 1.125rem; color: var(--muted); max-width: 34em; margin: 0 0 28px; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.btn { display: inline-block; padding: 12px 20px; border-radius: 10px; font-weight: 600; font-size: 0.95rem; text-decoration: none; border: 1px solid var(--line); background: transparent; }
+.btn:hover { border-color: var(--fg); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.btn.primary:hover { filter: brightness(1.08); }
+
+/* chat card */
+.chat { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; min-width: 0; }
+.chat-head { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+.chip { font: 500 0.8rem var(--font-body); padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
+.chip:hover { color: var(--fg); border-color: var(--fg); }
+.chip[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.thread { padding: 20px 16px 24px; display: flex; flex-direction: column; gap: 14px; min-height: 340px; }
+.msg { max-width: 92%; padding: 12px 16px; border-radius: 14px; font-size: 0.95rem; min-width: 0; overflow-wrap: anywhere; }
+.msg p { margin: 0; }
+.msg p + p, .msg p + pre, .msg pre + p { margin-top: 10px; }
+.msg.me { align-self: flex-end; background: var(--accent-soft); border-bottom-right-radius: 4px; }
+.msg.ai { align-self: flex-start; background: var(--bg); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+.msg pre { margin: 0; padding: 12px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line); font: 400 0.82rem/1.55 var(--font-mono); overflow-x: auto; }
+.who { display: block; font: 500 0.68rem var(--font-mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin-bottom: 4px; }
+
+/* sections */
+section { padding-block: 40px; border-top: 1px solid var(--line); }
+h2 { font: 700 clamp(1.7rem, 3.6vw, 2.3rem)/1.1 var(--font-display); letter-spacing: -0.02em; margin: 0 0 8px; text-wrap: balance; }
+.sub { color: var(--muted); margin: 0 0 32px; max-width: 38em; }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px 28px; }
+.item { border-top: 2px solid var(--accent); padding-top: 14px; min-width: 0; }
+.item h3 { font: 600 1.05rem var(--font-display); margin: 0 0 6px; letter-spacing: -0.005em; }
+.item p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+.toks { display: flex; flex-wrap: wrap; gap: 4px; margin: 12px 0 8px; font: 400 0.85rem var(--font-mono); }
+.toks span { background: var(--accent-soft); border-radius: 4px; padding: 2px 6px; white-space: pre; }
+.note { font: 400 0.72rem var(--font-mono); color: var(--muted); }
+
+.rules { display: flex; flex-direction: column; }
+.rule { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: 8px 32px; padding-block: 20px; border-top: 1px solid var(--line); }
+.rule:first-child { border-top: 0; padding-top: 0; }
+.rule h3 { font: 600 1.15rem var(--font-display); margin: 0; }
+.rule p { margin: 0; color: var(--muted); max-width: 40em; }
+
+footer { padding-top: 28px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; color: var(--muted); font-size: 0.85rem; }
+
+/* tablet and phone */
+@media (max-width: 860px) {
+  .hero { grid-template-columns: minmax(0, 1fr); gap: 36px; padding-block: 24px 40px; }
+  .grid3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .grid3 { grid-template-columns: minmax(0, 1fr); }
+  .rule { grid-template-columns: minmax(0, 1fr); }
+  .top nav { gap: 14px; }
+  .msg { max-width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .chip { transition: none; } }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="#top"><i></i>Claude</a>
+    <nav aria-label="Page sections">
+      <a href="#abilities">Abilities</a>
+      <a href="#how">How I work</a>
+      <a href="#principles">Principles</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <div class="hero">
+      <div>
+        <p class="eyebrow">AI assistant · made by Anthropic</p>
+        <h1>Hi, I'm Claude.</h1>
+        <p class="lede">I write, code, research and explain. Bring me a question, a messy draft or a problem you can't untangle, and we'll work through it together.</p>
+        <div class="actions">
+          <a class="btn primary" href="https://claude.ai" target="_blank" rel="noopener">Chat with me</a>
+          <a class="btn" href="#abilities">See what I do</a>
+        </div>
+      </div>
+
+      <div class="chat" aria-label="Example conversations">
+        <div class="chat-head" role="tablist" aria-label="Pick an example">
+          <button class="chip" role="tab" id="tab-explain" aria-selected="true" data-key="explain">Explain</button>
+          <button class="chip" role="tab" id="tab-code" aria-selected="false" data-key="code">Code</button>
+          <button class="chip" role="tab" id="tab-write" aria-selected="false" data-key="write">Write</button>
+          <button class="chip" role="tab" id="tab-plan" aria-selected="false" data-key="plan">Plan</button>
+        </div>
+        <div class="thread" id="thread" role="tabpanel" aria-live="polite">
+          <div class="msg me"><span class="who">You</span><p>Why is the sky blue, but sunsets are red?</p></div>
+          <div class="msg ai"><span class="who">Claude</span><p>Sunlight is every color mixed together. Air molecules scatter short wavelengths like blue far more than long ones, so blue light bounces around the whole sky.</p><p>At sunset the light crosses much more air to reach you. Most of the blue has scattered away on the way, and the reds and oranges are what's left.</p></div>
+        </div>
+      </div>
+    </div>
+
+    <section id="abilities">
+      <h2>What I'm good at</h2>
+      <p class="sub">Most of what people bring me comes down to one of these.</p>
+      <div class="grid3">
+        <div class="item"><h3>Writing and editing</h3><p>Emails, essays, cover letters, captions. I can draft from scratch or tighten what you already wrote and keep your voice.</p></div>
+        <div class="item"><h3>Code and debugging</h3><p>Write a function, read an error message, review a pull request, or explain what a block of unfamiliar code is doing.</p></div>
+        <div class="item"><h3>Research and analysis</h3><p>Compare options, summarize long documents, and pull the useful parts out of a pile of notes or data.</p></div>
+        <div class="item"><h3>Explaining hard things</h3><p>From compound interest to how a database index works. I'll start where you are and adjust if it doesn't land.</p></div>
+        <div class="item"><h3>Planning and decisions</h3><p>Break a big goal into steps, weigh trade-offs, or pressure-test an idea before you commit to it.</p></div>
+        <div class="item"><h3>Many languages</h3><p>I work in dozens of languages, for translating, practicing a new one, or writing for a different audience.</p></div>
+      </div>
+    </section>
+
+    <section id="how">
+      <h2>How I work</h2>
+      <p class="sub">A few things worth knowing before you rely on me.</p>
+      <div class="grid3">
+        <div class="item"><h3>I work from what you give me</h3><p>Paste in a document, a spreadsheet or a stack of code and I read it directly. The more context you share, the better the answer.</p></div>
+        <div class="item">
+          <h3>I read in tokens</h3>
+          <p>Text reaches me as small chunks, often pieces of words, rather than letters or whole sentences.</p>
+          <div class="toks" aria-label="Example of text split into tokens"><span>Hello</span><span>,</span><span> I</span><span>'m</span><span> Claude</span><span>.</span></div>
+          <div class="note">Illustrative split. Real tokenizers differ.</div>
+        </div>
+        <div class="item"><h3>I can be wrong</h3><p>I'll tell you when I'm unsure, and I'd rather say so than bluff. Check anything that really matters, like medical, legal or money decisions.</p></div>
+      </div>
+    </section>
+
+    <section id="principles">
+      <h2>What you can count on</h2>
+      <p class="sub">The same three habits, whatever you ask.</p>
+      <div class="rules">
+        <div class="rule"><h3>Straight answers</h3><p>If your plan has a hole in it, I'll point it out kindly instead of cheering you on.</p></div>
+        <div class="rule"><h3>Useful first</h3><p>I try to answer the question you asked, at the length it needs, and then stop.</p></div>
+        <div class="rule"><h3>Careful where it counts</h3><p>I'll help with almost anything, and slow down when a request could hurt someone.</p></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>Written and designed by Claude.</span>
+    <span>Claude is made by <a href="https://www.anthropic.com" target="_blank" rel="noopener">Anthropic</a>.</span>
+  </footer>
+</div>
+
+<script>
+// Switches the example conversation in the chat card when a tab is clicked.
+(function () {
+  var data = {
+    explain: {
+      q: 'Why is the sky blue, but sunsets are red?',
+      a: [
+        { t: 'Sunlight is every color mixed together. Air molecules scatter short wavelengths like blue far more than long ones, so blue light bounces around the whole sky.' },
+        { t: 'At sunset the light crosses much more air to reach you. Most of the blue has scattered away on the way, and the reds and oranges are what\u2019s left.' }
+      ]
+    },
+    code: {
+      q: 'Python: count how often each word appears in a file.',
+      a: [
+        { c: 'from collections import Counter\n\nwords = open("notes.txt").read().lower().split()\nprint(Counter(words).most_common(10))' },
+        { t: 'That prints the ten most common words. Want it to ignore punctuation too?' }
+      ]
+    },
+    write: {
+      q: 'Write a two-line text politely declining a party invite.',
+      a: [
+        { t: 'Thanks so much for thinking of me. I can\u2019t make it this time, but I hope it\u2019s a great night and I\u2019d love to hear all about it.' }
+      ]
+    },
+    plan: {
+      q: 'I have 3 weeks to learn the basics of SQL. Where do I start?',
+      a: [
+        { t: 'Week 1: SELECT, WHERE and ORDER BY on a practice database. Week 2: JOINs and GROUP BY, finished with one small project. Week 3: subqueries and a real dataset you care about.' },
+        { t: 'Thirty minutes a day beats one long weekend session.' }
+      ]
+    }
+  };
+
+  var thread = document.getElementById('thread');
+  var tabs = document.querySelectorAll('.chip');
+
+  // Builds one message bubble with a small "You" / "Claude" label.
+  function bubble(cls, label) {
+    var d = document.createElement('div');
+    d.className = 'msg ' + cls;
+    var w = document.createElement('span');
+    w.className = 'who';
+    w.textContent = label;
+    d.appendChild(w);
+    return d;
+  }
+
+  // Replaces the conversation with the one for the chosen tab.
+  function show(key) {
+    var item = data[key];
+    if (!item) return;
+    thread.textContent = '';
+
+    var me = bubble('me', 'You');
+    var qp = document.createElement('p');
+    qp.textContent = item.q;
+    me.appendChild(qp);
+
+    var ai = bubble('ai', 'Claude');
+    item.a.forEach(function (part) {
+      if (part.c) {
+        var pre = document.createElement('pre');
+        var code = document.createElement('code');
+        code.textContent = part.c;
+        pre.appendChild(code);
+        ai.appendChild(pre);
+      } else {
+        var p = document.createElement('p');
+        p.textContent = part.t;
+        ai.appendChild(p);
+      }
+    });
+
+    thread.appendChild(me);
+    thread.appendChild(ai);
+    thread.setAttribute('aria-labelledby', 'tab-' + key);
+
+    Array.prototype.forEach.call(tabs, function (b) {
+      b.setAttribute('aria-selected', b.getAttribute('data-key') === key ? 'true' : 'false');
+    });
+  }
+
+  Array.prototype.forEach.call(tabs, function (b) {
+    b.addEventListener('click', function () { show(b.getAttribute('data-key')); });
+  });
+})();
+</script>
+</body>
+</html>
